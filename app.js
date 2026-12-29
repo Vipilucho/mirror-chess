@@ -13,7 +13,7 @@ let flipped = false, sound = true, timer = null, lastTick = 0, audioCtx = null;
 let pendingPromotion = null, generation = 0, activeGeneration = 0;
 
 const positionKey = fen => fen.split(' ').slice(0,4).join(' ');
-const formatTime = ms => { const s=Math.max(0,Math.ceil(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
+const formatTime = ms => { const safe=Math.max(0,ms); const s=Math.ceil(safe/1000); if(s<=10)return '00:'+String(Math.floor(safe/1000)).padStart(2,'0')+'.'+Math.floor((safe%1000)/100); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
 const escapeHtml = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function showStatus(message, kind='') {
@@ -53,6 +53,7 @@ function renderBoard() {
     if(selected===square) cell.classList.add('selected');
     if(targets.includes(square)) cell.classList.add(piece?'legal-capture':'legal-target');
     if(lastMove && (lastMove.from===square || lastMove.to===square)) cell.classList.add('last-move');
+    if(lastMove && lastMove.to===square) cell.classList.add('move-arrival');
     if(piece) {
       const img=document.createElement('img'); img.className='chess-piece'; img.alt=piece.color+' '+piece.type;
       const letter={k:'K',q:'Q',r:'R',b:'B',n:'N',p:'P'}[piece.type];
@@ -178,11 +179,17 @@ function finishIfNoMoves(){
 function stopClock(){if(timer){clearInterval(timer);timer=null;}}
 function syncClock(){
   if(!started||ended||!timer)return !ended;
-  const now=performance.now(),elapsed=Math.max(0,now-lastTick);lastTick=now;
-  const side=game.turn();clocks[side]-=elapsed;
+  const now=performance.now();
+  const elapsed=Math.max(0,now-lastTick);
+  lastTick=now;
+  const side=game.turn();
+  clocks[side]=Math.max(0,clocks[side]-elapsed);
   if(clocks[side]<=0){
     clocks[side]=0;ended=true;aiThinking=false;generation++;clearTimeout(window.mirrorAiTimeout);stopClock();
-    showStatus((side==='w'?'Black':'White')+' wins on time.');beep(180);setActiveClocks();return false;
+    const opponent=side==='w'?'b':'w';
+    const canMate=opponent==='w'?!game.isInsufficientMaterial():!game.isInsufficientMaterial();
+    showStatus(canMate?(opponent==='w'?'White':'Black')+' wins on time.':'Draw. The opponent has insufficient mating material.');
+    beep(180);setActiveClocks();return false;
   }
   if(clocks[side]<=10000&&!window['warned_'+side]){window['warned_'+side]=true;beep(760);}
   setActiveClocks();return true;
@@ -290,7 +297,9 @@ async function init() {
   bindEvents();
   chooseTime(600,0);
   await loadProfile();
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncClock();});
+  document.addEventListener('visibilitychange',()=>syncClock());
+  window.addEventListener('focus',syncClock);
+  window.addEventListener('pageshow',syncClock);
   startGame();
 }
 init();

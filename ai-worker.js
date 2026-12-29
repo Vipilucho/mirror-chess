@@ -3,7 +3,7 @@ import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 const VALUE={p:100,n:325,b:335,r:500,q:950,k:0};
 let deadline=0,nodes=0,tt=new Map(),profile=null,history=[];
 class SearchTimeout extends Error {}
-function checkTime(){ if((nodes&1023)===0&&Date.now()>deadline) throw new SearchTimeout(); }
+function checkTime(){ if((nodes&127)===0&&Date.now()>=deadline) throw new SearchTimeout(); }
 function evaluate(chess){
   if(chess.isCheckmate()) return -100000;
   if(chess.isDraw()) return 0;
@@ -179,7 +179,7 @@ self.onmessage=e=>{
     profile=data.profile||{};
     profile.contextMap=new Map((profile.context||[]).map(([k,v])=>[k,new Map(v)]));
     profile.personalMoves=data.personalMoves||[];
-    nodes=0;tt=new Map();deadline=Date.now()+Math.max(650,Math.min(1450,data.budget||1100));
+    nodes=0;tt=new Map();deadline=Date.now()+Math.max(35,Math.min(1250,data.budget||850));
     const result=pick(chess);
     self.postMessage({id:data.id,move:result?.move?{from:result.move.from,to:result.move.to,promotion:result.move.promotion||null}:null,depth:result?.depth||0,nodes:result?.nodes||nodes,elapsed:result?.elapsed||0});
   }catch(error){

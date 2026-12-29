@@ -28,7 +28,7 @@ const checks={
   noOldMainThreadSearch:!app.includes('function chooseAiMove(')&&!app.includes('function minimax('),
   noMissingDomIds:missingIds.length===0,
   noDuplicateDomIds:duplicateIds.length===0,
-  htmlUsesCurrentApp:html.includes('app.js?v=5')
+  htmlUsesCurrentApp:html.includes('app.js?v=6')
 };
 const failed=Object.entries(checks).filter(([,ok])=>!ok);
 if(failed.length){

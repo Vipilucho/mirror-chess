@@ -73,6 +73,7 @@ function renderBoard() {
   $('ranks').innerHTML=ranks.map(n=>'<span>'+n+'</span>').join('');
   $('bottom-files').innerHTML=orderedFiles.map(f=>'<span>'+f+'</span>').join('');
   renderMoves(); setActiveClocks();
+  document.querySelector('.opponent-strip')?.classList.toggle('thinking',aiThinking&&!ended);
   $('your-side-label').textContent=(userColor==='w'?'WHITE':'BLACK')+' · '+(ended?'GAME FINISHED':aiThinking?'AI THINKING':game.turn()===userColor?'YOUR TURN':'AI TO MOVE');
 }
 function renderMoves() {
@@ -151,7 +152,7 @@ function getAiWorker(){
     const chosen=move||game.moves({verbose:true})[0]||null;
     if(!chosen){aiThinking=false;finishIfNoMoves();return;}
     const remaining=clocks[game.turn()];
-    const delay=Math.max(45,Math.min(1100,remaining*.12,(data.elapsed||0)*.24+170+Math.random()*320));
+    const delay=Math.max(35,Math.min(650,remaining*.06,(data.elapsed||0)*.18+90+Math.random()*180));
     window.mirrorAiTimeout=setTimeout(()=>{
       if(ticket!==generation||ended||!started||game.turn()===userColor){aiThinking=false;return;}
       aiThinking=false;makeMove(chosen,false);
@@ -172,7 +173,7 @@ function requestAiMove(){
   const personal=model.get(positionKey(game.fen()))||[];
   const profile={whiteOpenings:styleProfile?.whiteOpenings||[],blackResponses:styleProfile?.blackResponses||{},context:styleProfile?.context||[]};
   try{
-    getAiWorker().postMessage({id,fen:game.fen(),history:game.history(),profile,personalMoves:personal.map(m=>m.from+m.to+(m.promotion||'')),budget:Math.max(80,Math.min(1200,clocks[game.turn()]*.15,clocks[game.turn()]-100))});
+    getAiWorker().postMessage({id,fen:game.fen(),history:game.history(),profile,personalMoves:personal.map(m=>m.from+m.to+(m.promotion||'')),budget:Math.max(35,Math.min(900,clocks[game.turn()]*.08,clocks[game.turn()]-120))});
   }catch(error){
     console.error('Could not start Mirror Chess worker:',error);aiThinking=false;
     const legal=game.moves({verbose:true});
@@ -195,7 +196,7 @@ function syncClock(){
     const opponent=side==='w'?'b':'w';
     const canMate=!game.isInsufficientMaterial();
     showStatus(canMate?(opponent==='w'?'White':'Black')+' wins on time.':'Draw. The opponent has insufficient mating material.');
-    beep(180);setActiveClocks();return false;
+    beep(180);render();return false;
   }
   if(clocks[side]<=10000&&!window['warned_'+side]){window['warned_'+side]=true;beep(760);}
   setActiveClocks();return true;

@@ -150,9 +150,9 @@ function getAiWorker(){
     },delay);
   };
   aiWorker.onerror=error=>{
-    console.error('Mirror Chess worker failed:',error);aiThinking=false;
-    if(started&&!ended&&game.turn()!==userColor){
-      const legal=game.moves({verbose:true});if(legal.length)makeMove(legal[0],false);
+    console.error('Mirror Chess worker failed:',error);aiWorker=null;
+    if(activeGeneration===generation&&aiThinking&&started&&!ended&&game.turn()!==userColor){
+      aiThinking=false;const legal=game.moves({verbose:true});if(legal.length)makeMove(legal[0],false);
     }
   };
   return aiWorker;

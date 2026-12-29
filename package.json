@@ -1,0 +1,8 @@
+{
+  "name": "mirror-chess",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check app.js && node --check ai-worker.js && node tests/check.mjs"
+  }
+}

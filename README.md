@@ -1,20 +1,23 @@
 # Mirror Chess
 
-Free, browser-based chess with a personal style-clone opponent.
+A free, browser-based chess site with a local personal-style model.
 
-## Features
-- Lichess-inspired board, move highlights and responsive layout.
-- Bullet, Blitz, Rapid and custom clocks with increment.
-- Play as White or Black, board flip, themes, takeback, resign, move history and PGN export.
-- Import PGN files from Lichess or Chess.com. Games are analysed locally in your browser.
+## Publish / update
+GitHub Pages is configured from the `main` branch root. Commits to main are published automatically:
+https://vipilucho.github.io/mirror-chess/
 
-## Publish with GitHub Pages
-1. Open **Settings → Pages** in this repository.
-2. Under **Build and deployment**, choose **Deploy from a branch**.
-3. Select branch **main** and folder **/(root)**, then Save.
-4. The site should appear at https://vipilucho.github.io/mirror-chess/ after GitHub finishes building.
+## Run locally
+Open the repository folder in a terminal and run:
+`python -m http.server 8000`
+Then open http://localhost:8000.
 
-## Privacy and AI limitations
-The repository intentionally contains no personal PGN archive. Import your PGN file using the button on the site. Imported files are stored in that browser's local storage and are not uploaded. Import separately on each device/browser.
+## How to play
+1. Open the website and wait for the board to load.
+2. Select a time control and choose whether to play White, Black, or Random.
+3. Click a piece, then click a highlighted destination square. The AI replies automatically.
+4. Use New game to restart with the selected clock. Takeback undoes the last move pair.
+5. Choose Green, Wood, or Slate board colours. Use the rotate button to flip the board.
+6. Import PGN files in the Import more games panel. They are stored in this browser's local storage and are not uploaded.
 
-The bot prefers a move you played before when it encounters the same position in your imported games. Otherwise it chooses a random legal move. This is an early style-clone prototype, not an exact replica or a strong chess engine.
+## AI notes
+The AI generates legal moves with chess.js, scores candidate moves with a shallow minimax search and material/centralisation evaluation, and gives a small preference to moves seen in your imported games at matching positions. This is a lightweight browser AI, not Stockfish and not a perfect clone. It runs locally and requires an internet connection to load chess.js and Lichess piece SVGs.

@@ -102,7 +102,7 @@ function negamax(chess,depth,alpha,beta,ply=0){
       if(alpha>=beta)return cached.score;
     }
   }
-  const originalAlpha=alpha, moves=ordered(chess,chess.moves({verbose:true}),ttMove);
+  const originalAlpha=alpha, originalBeta=beta, moves=ordered(chess,chess.moves({verbose:true}),ttMove);
   if(!moves.length)return evaluate(chess);
   let best=-Infinity,bestMove='';
   for(const m of moves){
@@ -113,7 +113,7 @@ function negamax(chess,depth,alpha,beta,ply=0){
     alpha=Math.max(alpha,score);
     if(alpha>=beta)break;
   }
-  const flag=best<=originalAlpha?'upper':best>=beta?'lower':'exact';
+  const flag=best<=originalAlpha?'upper':best>=originalBeta?'lower':'exact';
   tt.set(key,{depth,score:best,flag,move:bestMove});
   if(tt.size>50000)tt.clear();
   return best;
@@ -128,9 +128,9 @@ function styleBonus(move,ply,aiColor){
   let bonus=0;
   if(counts){
     const max=Math.max(0,...counts.values()),count=counts.get(san)||0;
-    if(count&&max)bonus=(ply<=24?320:130)*(count/max)+Math.min(30,Math.log2(count+1)*6);
+    if(count&&max)bonus=(ply<=24?48:24)*(count/max)+Math.min(10,Math.log2(count+1)*2);
   }
-  if(profile?.personalMoves?.includes(move.from+move.to+(move.promotion||'')))bonus=Math.max(bonus,65);
+  if(profile?.personalMoves?.includes(move.from+move.to+(move.promotion||'')))bonus=Math.max(bonus,38);
   return bonus;
 }
 function pick(chess){
@@ -140,7 +140,7 @@ function pick(chess){
   const candidates=legal.map(m=>({move:m,style:styleBonus(m,history.length,aiColor),score:-Infinity}));
   candidates.sort((a,b)=>b.style-a.style);
   let best=candidates[0], completedDepth=0, preferred=best.move;
-  const maxDepth=5;
+  const maxDepth=9;
   for(let depth=1;depth<=maxDepth;depth++){
     const orderedCandidates=candidates.slice().sort((a,b)=>b.style-a.style);
     let alpha=-Infinity, iterationBest=null;
@@ -149,7 +149,7 @@ function pick(chess){
         checkTime();
         const m=item.move;
         chess.move({from:m.from,to:m.to,...(m.promotion?{promotion:m.promotion}:{})});
-        const score=-negamax(chess,depth-1,-Infinity,-alpha);
+        const score=-negamax(chess,depth-1,-Infinity,Infinity);
         chess.undo();
         item.score=score;
         if(!iterationBest||score>iterationBest.score)iterationBest=item;
@@ -179,7 +179,7 @@ self.onmessage=e=>{
     profile=data.profile||{};
     profile.contextMap=new Map((profile.context||[]).map(([k,v])=>[k,new Map(v)]));
     profile.personalMoves=data.personalMoves||[];
-    nodes=0;tt=new Map();deadline=Date.now()+Math.max(35,Math.min(1250,data.budget||850));
+    nodes=0;tt=new Map();deadline=Date.now()+Math.max(35,Math.min(2800,data.budget||2200));
     const result=pick(chess);
     self.postMessage({id:data.id,move:result?.move?{from:result.move.from,to:result.move.to,promotion:result.move.promotion||null}:null,depth:result?.depth||0,nodes:result?.nodes||nodes,elapsed:result?.elapsed||0});
   }catch(error){

@@ -326,7 +326,7 @@ function updateProfileUI() {
     ? 'Trained on '+base+' of your Live Chess games'+(importedGames?' plus '+importedGames+' locally imported games':'')+'. It imitates your repertoire but avoids moves that drop major material.'
     : 'Import your PGN games to personalise the move choices.';
   $('opening-bars').textContent=total
-    ? 'White: London '+(styleProfile?.openingSummary?.londonStarts||0)+' games; Queen’s Gambit '+(styleProfile?.openingSummary?.queensGambitStarts||0)+'. Black: King’s Indian setups '+(styleProfile?.openingSummary?.kingsIndianStarts||0)+'. The AI now uses full opening sequences from your games.'
+    ? 'White: London '+(styleProfile?.openingSummary?.londonStarts||0)+' games; Queen’s Gambit '+(styleProfile?.openingSummary?.queensGambitStarts||0)+'. Black: King’s Indian-style move orders '+(styleProfile?.openingSummary?.kingsIndianStarts||0)+'. The AI uses opening sequences from all '+(styleProfile?.openingSummary?.openingGames||base)+' archive games.'
     : 'Import PGN games to build your opening fingerprint.';
 }
 function train(pgnTexts) {

@@ -28,11 +28,12 @@ const checks={
   noOldMainThreadSearch:!app.includes('function chooseAiMove(')&&!app.includes('function minimax('),
   noMissingDomIds:missingIds.length===0,
   noDuplicateDomIds:duplicateIds.length===0,
-  htmlUsesCurrentApp:html.includes('app.js?v=8'),
-  workerHonorsFastBudgets:worker.includes('Math.max(35,Math.min(1250,data.budget||850))'),
+  htmlUsesCurrentApp:html.includes('app.js?v=9'),
+  workerHonorsFastBudgets:worker.includes('Math.max(35,Math.min(1250,data.budget||850))')&&app.includes('Math.max(35,Math.min(900,clocks[game.turn()]*.08,clocks[game.turn()]-120))'),
   clockShowsTenths:app.includes('safe<10000'),
   clockResumesAcrossTabChanges:app.includes("document.addEventListener('visibilitychange',()=>syncClock())"),
-  moveArrivalAnimation:app.includes("cell.classList.add('move-arrival')")&&fs.readFileSync('styles.css','utf8').includes('@keyframes piece-travel')
+  moveArrivalAnimation:app.includes("cell.classList.add('move-arrival')")&&fs.readFileSync('styles.css','utf8').includes('@keyframes piece-travel'),
+  aiThinkingIndicator:app.includes("classList.toggle('thinking',aiThinking&&!ended)")&&fs.readFileSync('styles.css','utf8').includes('@keyframes bot-breathe')
 };
 const failed=Object.entries(checks).filter(([,ok])=>!ok);
 if(failed.length){

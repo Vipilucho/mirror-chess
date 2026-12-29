@@ -30,12 +30,15 @@ function beep(freq=520) {
   } catch {}
 }
 function setActiveClocks() {
-  const white=$('white-clock'), black=$('black-clock');
-  white.textContent=formatTime(clocks.w); black.textContent=formatTime(clocks.b);
-  white.classList.toggle('active-clock',game.turn()==='w' && started && !ended);
-  black.classList.toggle('active-clock',game.turn()==='b' && started && !ended);
-  white.classList.toggle('low-time',clocks.w<=10000);
-  black.classList.toggle('low-time',clocks.b<=10000);
+  // The upper strip always belongs to the AI; the lower strip always belongs to the human.
+  const human=$('white-clock'), opponent=$('black-clock');
+  const opponentColor=userColor==='w'?'b':'w';
+  human.textContent=formatTime(clocks[userColor]);
+  opponent.textContent=formatTime(clocks[opponentColor]);
+  human.classList.toggle('active-clock',game.turn()===userColor && started && !ended);
+  opponent.classList.toggle('active-clock',game.turn()===opponentColor && started && !ended);
+  human.classList.toggle('low-time',clocks[userColor]<=10000);
+  opponent.classList.toggle('low-time',clocks[opponentColor]<=10000);
 }
 function renderBoard() {
   const board=$('board'); board.replaceChildren();

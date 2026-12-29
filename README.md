@@ -13,20 +13,29 @@ Run `python -m http.server 8000` in the repository folder, then open http://loca
 1. Open the website and choose a time control.
 2. Choose White, Black, or Random.
 3. Click a piece, then a highlighted destination square. The AI replies automatically.
-4. Use New game to restart. Takeback undoes the last move pair.
+4. Use New game to restart. Takeback restores the clocks from before the undone move or move pair.
 5. Change the board theme or flip the board.
 6. Import additional PGN files in the profile panel. Imported files are stored in this browser only.
 
 ## Personal style profile
-The public `training-profile.json` contains an aggregated opening and move-context profile derived from 352 of Vipilucho's Live Chess games (10,673 moves). It contains move-choice counts for recurring positions, not the original PGN files or opponents' full game records.
+The public `training-profile.json` contains:
+- Core style statistics from 352 Live Chess games (10,680 moves).
+- Opening and position-context choices aggregated from all 435 games in the supplied archive.
+- 3,964 recurring move contexts, including London System, Queen's Gambit and King's Indian-style move orders.
 
-The browser AI combines:
-- A legal-move search with alpha-beta minimax and capture/check extensions.
-- Material, pawn advancement, piece activity, bishop-pair, and king-safety evaluation.
-- A preference for the player's historically common moves when the current position matches the training profile.
-- A safety window that prevents style imitation from overriding a clearly stronger move by a large margin.
+The profile contains aggregated move-choice counts, not original PGN files or opponents' full game records.
 
-This is a lightweight personal-style engine, not a neural-network clone or Stockfish. It prioritizes resembling recorded choices while avoiding obvious material blunders. Additional PGNs can be imported locally; they are not uploaded to the repository.
+## AI engine
+- Search runs in a dedicated Web Worker so engine calculation does not freeze the board or clock.
+- Iterative-deepening alpha-beta search with a transposition table and capture/check quiescence.
+- Material, pawn structure, passed pawns, piece activity, bishop pair and king-safety evaluation.
+- Personal move preferences are used as a style prior, with a tactical safety window.
+- Variable response delay makes the AI's moves feel less mechanical.
+
+This is a lightweight personal-style engine, not a neural-network clone or Stockfish. It tries to balance recorded choices with sensible chess moves.
+
+## Clocks
+Clocks use elapsed real time rather than counting timer intervals. They are synchronised before every move and when the page becomes visible again. Time increments are added after a legal move, and takebacks restore the previous clock snapshots.
 
 ## Dependencies
 The site loads chess.js and Lichess piece SVGs from their public CDNs, so an internet connection is needed.

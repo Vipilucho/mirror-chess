@@ -1,4 +1,4 @@
-import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
+import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 
 const $ = id => document.getElementById(id);
 const PLAYER = 'Vipilucho';
@@ -184,7 +184,16 @@ function requestAiMove() {
   const ticket=++generation;
   window.mirrorAiTimeout=setTimeout(()=>{
     if(ticket!==generation || ended || !started || game.turn()===userColor) { aiThinking=false; return; }
-    const move=chooseAiMove(); aiThinking=false;
+    let move=null;
+    try {
+      move=chooseAiMove();
+    } catch (error) {
+      console.error('Mirror Chess AI search failed:',error);
+      const legal=game.moves({verbose:true});
+      move=legal.length?legal[0]:null;
+      showStatus('AI search hiccup. Making a legal move…','warning');
+    }
+    aiThinking=false;
     if(move) makeMove(move,false);
     else finishIfNoMoves();
   },120);

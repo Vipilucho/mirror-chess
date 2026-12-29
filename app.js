@@ -390,7 +390,10 @@ function bindEvents() {
   });
   $('cancel-promotion').addEventListener('click',()=>{$('promotion-modal').hidden=true;pendingPromotion=null;});
 }
-function init() {
-  bindEvents(); chooseTime(600,0); loadProfile(); startGame();
+async function init() {
+  bindEvents();
+  chooseTime(600,0);
+  await loadProfile();
+  startGame();
 }
 init();

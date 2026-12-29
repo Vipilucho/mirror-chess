@@ -13,7 +13,7 @@ let flipped = false, sound = true, timer = null, lastTick = 0, audioCtx = null;
 let pendingPromotion = null, generation = 0, activeGeneration = 0;
 
 const positionKey = fen => fen.split(' ').slice(0,4).join(' ');
-const formatTime = ms => { const safe=Math.max(0,ms); const s=Math.ceil(safe/1000); if(s<=10)return '00:'+String(Math.floor(safe/1000)).padStart(2,'0')+'.'+Math.floor((safe%1000)/100); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
+const formatTime = ms => { const safe=Math.max(0,ms); const s=Math.ceil(safe/1000); if(safe<10000)return '00:'+String(Math.floor(safe/1000)).padStart(2,'0')+'.'+Math.floor((safe%1000)/100); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
 const escapeHtml = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function showStatus(message, kind='') {
@@ -53,7 +53,13 @@ function renderBoard() {
     if(selected===square) cell.classList.add('selected');
     if(targets.includes(square)) cell.classList.add(piece?'legal-capture':'legal-target');
     if(lastMove && (lastMove.from===square || lastMove.to===square)) cell.classList.add('last-move');
-    if(lastMove && lastMove.to===square) cell.classList.add('move-arrival');
+    if(lastMove && lastMove.to===square) {
+      cell.classList.add('move-arrival');
+      const fromFile=orderedFiles.indexOf(lastMove.from[0]), toFile=orderedFiles.indexOf(lastMove.to[0]);
+      const fromRank=ranks.indexOf(Number(lastMove.from[1])), toRank=ranks.indexOf(Number(lastMove.to[1]));
+      cell.style.setProperty('--move-x',((fromFile-toFile)*114)+'%');
+      cell.style.setProperty('--move-y',((fromRank-toRank)*114)+'%');
+    }
     if(piece) {
       const img=document.createElement('img'); img.className='chess-piece'; img.alt=piece.color+' '+piece.type;
       const letter={k:'K',q:'Q',r:'R',b:'B',n:'N',p:'P'}[piece.type];
@@ -187,7 +193,7 @@ function syncClock(){
   if(clocks[side]<=0){
     clocks[side]=0;ended=true;aiThinking=false;generation++;clearTimeout(window.mirrorAiTimeout);stopClock();
     const opponent=side==='w'?'b':'w';
-    const canMate=opponent==='w'?!game.isInsufficientMaterial():!game.isInsufficientMaterial();
+    const canMate=!game.isInsufficientMaterial();
     showStatus(canMate?(opponent==='w'?'White':'Black')+' wins on time.':'Draw. The opponent has insufficient mating material.');
     beep(180);setActiveClocks();return false;
   }

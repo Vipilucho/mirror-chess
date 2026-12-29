@@ -10,7 +10,7 @@ let styleProfile = null, profileContext = new Map(), importedGames = 0, imported
 let selected = null, targets = [], baseSeconds = 600, increment = 0;
 let clocks = {w:600000,b:600000}, started = false, ended = false, aiThinking = false;
 let flipped = false, sound = true, timer = null, lastTick = 0, audioCtx = null;
-let pendingPromotion = null, generation = 0;
+let pendingPromotion = null, generation = 0, activeGeneration = 0;
 
 const positionKey = fen => fen.split(' ').slice(0,4).join(' ');
 const formatTime = ms => { const s=Math.max(0,Math.ceil(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
@@ -113,10 +113,11 @@ function openPromotion(options) {
   $('promotion-modal').hidden=false;
 }
 function makeMove(move, byHuman) {
-  if(ended) return;
+  if(ended||!syncClock()) return;
   const movingSide=game.turn();
+  clockHistory.push({...clocks});
   try { game.move({from:move.from,to:move.to,...(move.promotion?{promotion:move.promotion}:{})}); }
-  catch { showStatus('That move is not legal.'); return; }
+  catch { clockHistory.pop(); showStatus('That move is not legal.'); return; }
   clocks[movingSide]+=increment*1000;
   selected=null; targets=[]; pendingPromotion=null; $('promotion-modal').hidden=true;
   beep();
@@ -129,177 +130,66 @@ function makeMove(move, byHuman) {
   if(game.turn()!==userColor) requestAiMove();
   else showStatus(game.isCheck()?'Your turn. Check!':'Your turn.');
 }
-function evaluate(chess, perspective) {
-  if(chess.isCheckmate()) return chess.turn()===perspective?-100000:100000;
-  if(chess.isDraw()) return 0;
-  const board=chess.board();
-  let score=0, nonPawnMaterial=0, bishopPair={w:0,b:0};
-  for(let r=0;r<8;r++) for(let f=0;f<8;f++) {
-    const p=board[r][f]; if(!p) continue;
-    if(p.type!=='p' && p.type!=='k') nonPawnMaterial+=VALUES[p.type];
-    if(p.type==='b') bishopPair[p.color]++;
-  }
-  const phase=Math.min(1,nonPawnMaterial/5580);
-  for(let r=0;r<8;r++) for(let f=0;f<8;f++) {
-    const p=board[r][f]; if(!p) continue;
-    const sign=p.color===perspective?1:-1;
-    const center=3.5-(Math.abs(3.5-f)+Math.abs(3.5-r))/2;
-    const advance=p.color==='w'?6-r:r-1;
-    let positional=0;
-    if(p.type==='p') {
-      positional=advance*5+center*3;
-      let passed=true;
-      for(let rr=p.color==='w'?r-1:r+1;rr>=0&&rr<8;rr+=p.color==='w'?-1:1) {
-        for(let ff=Math.max(0,f-1);ff<=Math.min(7,f+1);ff++) {
-          const blocker=board[rr][ff];
-          if(blocker&&blocker.color!==p.color&&blocker.type==='p') passed=false;
-        }
-      }
-      if(passed) positional+=advance*7;
+let aiWorker=null, activeAiRequest=0, clockHistory=[];
+function getAiWorker(){
+  if(aiWorker)return aiWorker;
+  aiWorker=new Worker('./ai-worker.js?v=1',{type:'module'});
+  aiWorker.onmessage=e=>{
+    const data=e.data||{};
+    if(data.id!==activeAiRequest)return;
+    const ticket=activeGeneration;
+    if(ticket!==generation||ended||!started||game.turn()===userColor){aiThinking=false;return;}
+    if(data.error)console.warn('Mirror Chess worker:',data.error);
+    const move=data.move?game.moves({verbose:true}).find(m=>m.from===data.move.from&&m.to===data.move.to&&(m.promotion||null)===(data.move.promotion||null)):null;
+    const chosen=move||game.moves({verbose:true})[0]||null;
+    if(!chosen){aiThinking=false;finishIfNoMoves();return;}
+    const delay=Math.max(250,Math.min(1350,(data.elapsed||0)*.28+220+Math.random()*420));
+    window.mirrorAiTimeout=setTimeout(()=>{
+      if(ticket!==generation||ended||!started||game.turn()===userColor){aiThinking=false;return;}
+      aiThinking=false;makeMove(chosen,false);
+    },delay);
+  };
+  aiWorker.onerror=error=>{
+    console.error('Mirror Chess worker failed:',error);aiThinking=false;
+    if(started&&!ended&&game.turn()!==userColor){
+      const legal=game.moves({verbose:true});if(legal.length)makeMove(legal[0],false);
     }
-    if(p.type==='n') positional=center*18;
-    if(p.type==='b') positional=center*11;
-    if(p.type==='r') {
-      const filePawns=board.reduce((n,row)=>n+(row[f]?.type==='p'?1:0),0);
-      if(filePawns===0) positional+=18;
-      else if(filePawns===1) positional+=8;
-      if((p.color==='w'&&r===1)||(p.color==='b'&&r===6)) positional+=18;
-    }
-    if(p.type==='q') positional=center*3;
-    if(p.type==='k') {
-      if(phase>.35) {
-        positional-=center*(22*phase);
-        if((p.color==='w'&&r===7)||(p.color==='b'&&r===0)) positional+=12;
-        if((p.color==='w'&&r===7&&(f===6||f===2))||(p.color==='b'&&r===0&&(f===6||f===2))) positional+=24;
-      } else positional+=center*24*(1-phase);
-    }
-    score+=sign*(VALUES[p.type]+positional);
-  }
-  for(const color of ['w','b']) if(bishopPair[color]>=2) score+=(color===perspective?1:-1)*28;
-  if(chess.isCheck()) score+=(chess.turn()===perspective?-35:35);
-  return score;
+  };
+  return aiWorker;
 }
-function moveOrder(m) {
-  return (m.captured?VALUES[m.captured]*10-VALUES[m.piece]:0)
-    +(m.promotion?9000:0)+(m.san?.includes('#')?100000:0)+(m.san?.includes('+')?35:0);
-}
-function sortedMoves(chess, moves) { return moves.sort((a,b)=>moveOrder(b)-moveOrder(a)); }
-function quiescence(chess, alpha, beta, perspective, remaining=4) {
-  if(chess.isGameOver()) return evaluate(chess,perspective);
-  const maximizing=chess.turn()===perspective, inCheck=chess.isCheck();
-  const stand=evaluate(chess,perspective);
-  if(remaining<=0) return stand;
-  let best=stand;
-  if(!inCheck) {
-    if(maximizing) { if(stand>=beta) return stand; alpha=Math.max(alpha,stand); }
-    else { if(stand<=alpha) return stand; beta=Math.min(beta,stand); }
-  } else best=maximizing?-Infinity:Infinity;
-  const moves=sortedMoves(chess,chess.moves({verbose:true}).filter(m=>inCheck||m.captured||m.promotion||m.san.includes('+')||m.san.includes('#')));
-  if(!moves.length) return inCheck?evaluate(chess,perspective):stand;
-  for(const m of moves) {
-    chess.move({from:m.from,to:m.to,...(m.promotion?{promotion:m.promotion}:{})});
-    const value=quiescence(chess,alpha,beta,perspective,remaining-1);
-    chess.undo();
-    if(maximizing) { best=Math.max(best,value); alpha=Math.max(alpha,best); }
-    else { best=Math.min(best,value); beta=Math.min(beta,best); }
-    if(beta<=alpha) break;
-  }
-  return best;
-}
-function minimax(chess, depth, alpha, beta, perspective) {
-  if(chess.isGameOver()) return evaluate(chess,perspective);
-  if(depth<=0) return quiescence(chess,alpha,beta,perspective);
-  const maximizing=chess.turn()===perspective;
-  const moves=sortedMoves(chess,chess.moves({verbose:true}));
-  if(!moves.length) return evaluate(chess,perspective);
-  let best=maximizing?-Infinity:Infinity;
-  for(const m of moves) {
-    chess.move({from:m.from,to:m.to,...(m.promotion?{promotion:m.promotion}:{})});
-    const value=minimax(chess,depth-1,alpha,beta,perspective);
-    chess.undo();
-    if(maximizing) { best=Math.max(best,value); alpha=Math.max(alpha,best); }
-    else { best=Math.min(best,value); beta=Math.min(beta,best); }
-    if(beta<=alpha) break;
-  }
-  return best;
-}
-function imitationBonus(move, history, aiColor) {
-  let counts=null;
-  if(history.length===0&&aiColor==='w'&&styleProfile?.whiteOpenings?.length) {
-    counts=new Map(styleProfile.whiteOpenings.map(([san,n])=>[san,n]));
-  } else if(history.length===1&&aiColor==='b'&&styleProfile?.blackResponses?.[history[0]]) {
-    counts=new Map(styleProfile.blackResponses[history[0]]);
-  } else {
-    counts=profileContext.get(history.length+'|'+history.slice(-4).join(' '))||null;
-  }
-  let bonus=0;
-  if(counts) {
-    const max=Math.max(0,...counts.values()), count=counts.get(move.san)||0;
-    if(count&&max) bonus=(history.length<=24?260:115)*(count/max)+Math.min(24,Math.log2(count+1)*5);
-  }
+function requestAiMove(){
+  if(ended||!started||game.turn()===userColor||aiThinking)return;
+  aiThinking=true;showStatus('Your chess double is thinking…');render();
+  const ticket=++generation,id=++activeAiRequest;activeGeneration=ticket;
   const personal=model.get(positionKey(game.fen()))||[];
-  const ownCount=personal.filter(m=>m.from===move.from&&m.to===move.to&&(m.promotion||'')===(move.promotion||'')).length;
-  if(ownCount) bonus=Math.max(bonus,45+Math.min(25,ownCount*3));
-  return bonus;
-}
-function chooseAiMove() {
-  const legal=game.moves({verbose:true});
-  if(!legal.length) return null;
-  const aiColor=game.turn(), history=game.history();
-  const scored=[];
-  let alpha=-Infinity;
-  for(const move of sortedMoves(game,legal)) {
-    game.move({from:move.from,to:move.to,...(move.promotion?{promotion:move.promotion}:{})});
-    const score=minimax(game,2,alpha,Infinity,aiColor);
-    game.undo();
-    const kingWalk=move.piece==='k'&&!game.isCheck()&&!move.flags.includes('k')&&!move.flags.includes('q')?85:0;
-    scored.push({move,score,style:imitationBonus(move,history,aiColor)-kingWalk});
-    alpha=Math.max(alpha,score-180);
+  const profile={whiteOpenings:styleProfile?.whiteOpenings||[],blackResponses:styleProfile?.blackResponses||{},context:styleProfile?.context||[]};
+  try{
+    getAiWorker().postMessage({id,fen:game.fen(),history:game.history(),profile,personalMoves:personal.map(m=>m.from+m.to+(m.promotion||'')),budget:Math.max(650,Math.min(1250,clocks[game.turn()]*.22))});
+  }catch(error){
+    console.error('Could not start Mirror Chess worker:',error);aiThinking=false;
+    const legal=game.moves({verbose:true});
+    if(legal.length)window.mirrorAiTimeout=setTimeout(()=>{if(ticket===generation&&!ended)makeMove(legal[0],false);},350);
   }
-  const bestEngine=Math.max(...scored.map(x=>x.score));
-  const styleWindow=history.length<=24&&scored.some(x=>x.style>0)?300:170;
-  const safe=scored.filter(x=>x.score>=bestEngine-styleWindow);
-  safe.sort((a,b)=>(b.score+b.style+(Math.random()-.5)*3)-(a.score+a.style+(Math.random()-.5)*3));
-  return safe[0].move;
 }
-function requestAiMove() {
-  if(ended || !started || game.turn()===userColor || aiThinking) return;
-  aiThinking=true; showStatus('Your chess double is thinking…'); render();
-  const ticket=++generation;
-  window.mirrorAiTimeout=setTimeout(()=>{
-    if(ticket!==generation || ended || !started || game.turn()===userColor) { aiThinking=false; return; }
-    let move=null;
-    try {
-      move=chooseAiMove();
-    } catch (error) {
-      console.error('Mirror Chess AI search failed:',error);
-      const legal=game.moves({verbose:true});
-      move=legal.length?legal[0]:null;
-      showStatus('AI search hiccup. Making a legal move…','warning');
-    }
-    aiThinking=false;
-    if(move) makeMove(move,false);
-    else finishIfNoMoves();
-  },120);
-}
-function finishIfNoMoves() {
-  if(game.isGameOver()) { ended=true; stopClock(); showStatus(game.isCheckmate()?'Checkmate.':'Draw.'); render(); }
+function finishIfNoMoves(){
+  if(game.isGameOver()){ended=true;aiThinking=false;stopClock();showStatus(game.isCheckmate()?'Checkmate.':'Draw.');render();}
 }
 function stopClock(){if(timer){clearInterval(timer);timer=null;}}
-function startClock() {
-  stopClock(); lastTick=performance.now();
-  timer=setInterval(()=>{
-    if(!started||ended) return;
-    const now=performance.now(), elapsed=Math.min(1000,now-lastTick); lastTick=now;
-    const side=game.turn(); clocks[side]-=elapsed;
-    if(clocks[side]<=10000 && clocks[side]>0 && !window['warned_'+side]) {window['warned_'+side]=true;beep(760);}
-    if(clocks[side]<=0){clocks[side]=0;ended=true;aiThinking=false;generation++;stopClock();showStatus((side==='w'?'Black':'White')+' wins on time.');beep(180);}
-    setActiveClocks();
-  },100);
+function syncClock(){
+  if(!started||ended||!timer)return !ended;
+  const now=performance.now(),elapsed=Math.max(0,now-lastTick);lastTick=now;
+  const side=game.turn();clocks[side]-=elapsed;
+  if(clocks[side]<=0){
+    clocks[side]=0;ended=true;aiThinking=false;generation++;clearTimeout(window.mirrorAiTimeout);stopClock();
+    showStatus((side==='w'?'Black':'White')+' wins on time.');beep(180);setActiveClocks();return false;
+  }
+  if(clocks[side]<=10000&&!window['warned_'+side]){window['warned_'+side]=true;beep(760);}
+  setActiveClocks();return true;
 }
+function startClock(){stopClock();lastTick=performance.now();timer=setInterval(syncClock,50);}
 function startGame() {
   generation++; clearTimeout(window.mirrorAiTimeout); aiThinking=false;
-  game=new Chess(); started=true; ended=false; selected=null; targets=[]; pendingPromotion=null;
+  game=new Chess(); started=true; ended=false; selected=null; targets=[]; pendingPromotion=null; clockHistory=[];
   $('promotion-modal').hidden=true; clocks={w:baseSeconds*1000,b:baseSeconds*1000};
   window.warned_w=false; window.warned_b=false; flipped=userColor==='b';
   render(); showStatus(game.turn()===userColor?'Your turn. Make a move.':'Your AI is thinking…');
@@ -355,7 +245,7 @@ async function loadProfile() {
   let saved=[]; try{saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');}catch{}
   train(saved);
   try {
-    const response=await fetch('./training-profile.json?v=3',{cache:'no-store'});
+    const response=await fetch('./training-profile.json?v=4',{cache:'no-store'});
     if(response.ok) {
       styleProfile=await response.json();
       profileContext=new Map((styleProfile.context||[]).map(([key,items])=>[key,new Map(items)]));
@@ -376,7 +266,10 @@ function bindEvents() {
     generation++;clearTimeout(window.mirrorAiTimeout);aiThinking=false;
     game.undo();
     if(game.turn()!==userColor && game.history().length) game.undo();
-    clocks={w:baseSeconds*1000,b:baseSeconds*1000};selected=null;targets=[];render();
+    const restore=clockHistory.length?clockHistory[0]:{w:baseSeconds*1000,b:baseSeconds*1000};
+    const plies=game.history().length;
+    clockHistory=clockHistory.slice(0,Math.max(0,clockHistory.length-(plies===0?0:(game.turn()===userColor?1:2))));
+    clocks=restore;lastTick=performance.now();selected=null;targets=[];render();
     if(game.turn()!==userColor)requestAiMove();else showStatus('Move taken back. Your turn.');
   });
   $('resign-button').addEventListener('click',()=>{if(started&&!ended){ended=true;generation++;clearTimeout(window.mirrorAiTimeout);aiThinking=false;stopClock();showStatus('You resigned.');render();}});
@@ -395,6 +288,7 @@ async function init() {
   bindEvents();
   chooseTime(600,0);
   await loadProfile();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncClock();});
   startGame();
 }
 init();

@@ -245,7 +245,7 @@ async function loadProfile() {
   let saved=[]; try{saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');}catch{}
   train(saved);
   try {
-    const response=await fetch('./training-profile.json?v=4',{cache:'no-store'});
+    const response=await fetch('./training-profile.json?v=5',{cache:'no-store'});
     if(response.ok) {
       styleProfile=await response.json();
       profileContext=new Map((styleProfile.context||[]).map(([key,items])=>[key,new Map(items)]));
@@ -264,12 +264,13 @@ function bindEvents() {
   $('undo-button').addEventListener('click',()=>{
     if(!game.history().length||ended)return;
     generation++;clearTimeout(window.mirrorAiTimeout);aiThinking=false;
+    const undoPlies=Math.min(game.history().length,game.turn()===userColor?2:1);
+    const restoreIndex=Math.max(0,clockHistory.length-undoPlies);
+    const restore=clockHistory[restoreIndex]||{w:baseSeconds*1000,b:baseSeconds*1000};
     game.undo();
-    if(game.turn()!==userColor && game.history().length) game.undo();
-    const restore=clockHistory.length?clockHistory[0]:{w:baseSeconds*1000,b:baseSeconds*1000};
-    const plies=game.history().length;
-    clockHistory=clockHistory.slice(0,Math.max(0,clockHistory.length-(plies===0?0:(game.turn()===userColor?1:2))));
-    clocks=restore;lastTick=performance.now();selected=null;targets=[];render();
+    if(undoPlies===2&&game.history().length)game.undo();
+    clockHistory=clockHistory.slice(0,restoreIndex);
+    clocks={...restore};lastTick=performance.now();selected=null;targets=[];render();
     if(game.turn()!==userColor)requestAiMove();else showStatus('Move taken back. Your turn.');
   });
   $('resign-button').addEventListener('click',()=>{if(started&&!ended){ended=true;generation++;clearTimeout(window.mirrorAiTimeout);aiThinking=false;stopClock();showStatus('You resigned.');render();}});

@@ -5,9 +5,9 @@ const worker=fs.readFileSync('ai-worker.js','utf8');
 const html=fs.readFileSync('index.html','utf8');
 const profile=JSON.parse(fs.readFileSync('training-profile.json','utf8'));
 
-const ids=[...html.matchAll(/\\bid="([^"]+)"/g)].map(m=>m[1]);
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 const duplicateIds=ids.filter((id,i)=>ids.indexOf(id)!==i);
-const missingIds=[...new Set([...app.matchAll(/\\$\\('([^']+)'\\)/g)].map(m=>m[1]).filter(id=>!ids.includes(id)))];
+const missingIds=[...new Set([...app.matchAll(/\$\('([^']+)'\)/g)].map(m=>m[1]).filter(id=>!ids.includes(id)))];
 
 const checks={
   profileVersion:profile.v>=3,

@@ -9,3 +9,72 @@ button,input,select{font:inherit}button{touch-action:manipulation}.app-shell{max
 body[data-theme=classic]{--sq-light:#f0d9b5;--sq-dark:#b58863}body[data-theme=blue]{--sq-light:#dce5ed;--sq-dark:#6688a6}body[data-theme=green]{--sq-light:#eeeed2;--sq-dark:#769656}
 .promotion-modal:not([hidden]){position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:#090c10c9;backdrop-filter:blur(6px)}.promotion-box{width:min(360px,100%);padding:24px;border:1px solid #53604d;border-radius:14px;background:#222a31;box-shadow:0 22px 80px #0009;text-align:center}.promotion-box h3{margin:8px 0 18px;font-size:20px}.promotion-options{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.promotion-choice{font:46px 'DejaVu Sans','Segoe UI Symbol',serif;color:#e8eee8;background:#303a41;border:1px solid #4d5b62;border-radius:8px;padding:8px;cursor:pointer}.promotion-choice:hover{border-color:var(--accent);background:#394638}.cancel-promotion{margin-top:16px;padding:8px 14px;border:1px solid #46515a;border-radius:6px;color:#c6d0d5;background:#252d35;cursor:pointer}
 .toast{display:none}@media(max-width:980px){.game-layout{grid-template-columns:minmax(0,1fr) 320px;gap:14px}.main-layout{padding:20px}.side-panel{gap:10px}}@media(max-width:760px){.game-layout{grid-template-columns:1fr}.side-panel{display:grid;grid-template-columns:1fr 1fr}.moves-card{grid-column:span 2}.board-wrap{max-width:680px}.topbar-center{display:none}}@media(max-width:560px){.main-layout{padding:14px 9px}.topbar{padding:0 10px}.page-heading h1{font-size:27px}.connection-tag{display:none}.side-panel{display:flex}.under-board-controls,.footer{align-items:flex-start;flex-direction:column}.board-buttons{width:100%}.small-button{flex:1}.player-strip{padding:7px}.clock{min-width:75px;font-size:17px}.player-rating{margin-right:2px}.chess-piece{width:94%;height:94%}.board-wrap{padding-left:0}.board-row-wrap{grid-template-columns:17px minmax(0,1fr)}.ranks{width:17px}.chessboard{width:100%}.files{margin-left:17px}}
+
+
+/* Refined visual system */
+:root{
+  --bg:#111719;--panel:#1b2427;--panel2:#222d30;--line:#344346;
+  --muted:#9aa8a5;--text:#f1eee5;--accent:#d2b77d;
+  --sq-light:#eee5d2;--sq-dark:#718b78;
+}
+body{background:#111719;color:var(--text);font-family:Manrope,system-ui,sans-serif}
+.topbar{background:rgba(17,23,25,.96);border-bottom-color:#344044}
+.brand-mark{color:var(--accent)}
+.brand-mark span{color:#d8dfd1}
+.page-heading{padding:10px 0 18px;border-bottom:1px solid #344044}
+.page-heading h1{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:clamp(34px,4vw,48px);letter-spacing:-.7px}
+.page-heading h1 span{color:var(--accent)}
+.heading-sub{max-width:660px;color:#b1bbb5;font-size:13px}
+.eyebrow{color:#c3ad7d}
+.connection-tag{border-color:#665a40;color:#e1c98f;background:#d2b77d0b}
+.game-layout{gap:26px}
+.player-strip,.panel-card{background:#1b2427;border:1px solid #344346;box-shadow:0 12px 30px #00000020}
+.player-strip{border-radius:8px;min-height:68px}
+.panel-card{border-radius:9px}
+.clock{background:#101719;border-color:#435154;font-variant-numeric:tabular-nums;min-width:102px;transition:border-color .18s,background .18s,color .18s}
+.clock.active-clock{background:#26332c;border-color:#b4c58a;color:#f2f4d8;box-shadow:0 0 0 2px #b4c58a18}
+.clock.low-time{color:#ffb1a7;border-color:#d36e63}
+.chessboard{border:7px solid #273438;border-radius:4px;box-shadow:0 18px 48px #0008,0 0 0 1px #ffffff18}
+.square{transition:filter .14s ease,background-color .14s ease}
+.square:hover{filter:brightness(1.09)}
+.square.selected{box-shadow:inset 0 0 0 4px #e6c77e}
+.square.last-move{background-image:linear-gradient(#e9c66c48,#e9c66c48)}
+.square.legal-target:after{background:#203d2c75;transition:transform .15s ease}
+.square.legal-capture:after{border-color:#203d2c99;transition:inset .15s ease}
+.chess-piece{filter:drop-shadow(0 2px 1px #0005);transition:filter .16s ease}
+.square.move-arrival .chess-piece{animation:piece-travel .24s cubic-bezier(.2,.8,.2,1) both}
+@keyframes piece-travel{
+  from{opacity:.55;transform:translate(var(--move-x,0),var(--move-y,0)) scale(.92)}
+  to{opacity:1;transform:translate(0,0) scale(1)}
+}
+.player-main strong{font-size:14px;letter-spacing:-.2px}
+.player-main small{letter-spacing:.55px}
+.bot-avatar,.big-bot-avatar{background:#293a3d;color:#e8d7aa}
+.big-bot-avatar{border:1px solid #56635b}
+.time-preset{background:#202a2d;border-color:#3a484a;transition:background .16s,border-color .16s,transform .16s}
+.time-preset:hover{transform:translateY(-1px)}
+.time-preset.selected{background:#303b32;border-color:#b5a16f}
+.time-preset.selected b{color:#e8d39b}
+.custom-inputs input,.extra-settings select{background:#11191b;border-color:#3d4b4d}
+.custom-inputs button,.upload-button{background:#d2b77d;color:#22251e;transition:filter .15s,transform .15s}
+.custom-inputs button:hover,.upload-button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.small-button{background:#222d30;border-color:#3a494b;transition:background .15s,border-color .15s,transform .15s}
+.small-button:hover{transform:translateY(-1px);border-color:#a99870;background:#2c3939}
+.text-button{color:#dfc58e}
+.move-row{transition:background .15s}
+.move-row:hover{background:#ffffff10}
+.latest-move{color:#e8d39b}
+.profile-facts strong{color:#e7d8b2}
+.model-meter i{background:#b4bd8c}
+.footer{color:#7f918e;border-top:1px solid #344044;margin-top:22px}
+.promotion-box{background:#1b2427;border-color:#665d48}
+.promotion-choice{background:#263235;border-color:#46575a}
+.promotion-choice:hover{border-color:#d2b77d;background:#34403b}
+@media(max-width:760px){
+  .page-heading{padding-top:2px}
+  .page-heading h1{font-size:34px}
+  .game-layout{gap:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}

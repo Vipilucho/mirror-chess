@@ -121,7 +121,7 @@ function makeMove(move, byHuman) {
   selected=null; targets=[]; pendingPromotion=null; $('promotion-modal').hidden=true;
   beep();
   if(game.isGameOver()) {
-    ended=true; aiThinking=false; clearTimeout(window.mirrorAiTimeout);
+    ended=true; aiThinking=false; stopClock(); clearTimeout(window.mirrorAiTimeout);
     showStatus(game.isCheckmate()?(byHuman?'Checkmate. You win!':'Checkmate. Your AI wins.'):'Game drawn.');
     render(); return;
   }
@@ -282,7 +282,7 @@ function requestAiMove() {
   },120);
 }
 function finishIfNoMoves() {
-  if(game.isGameOver()) { ended=true; showStatus(game.isCheckmate()?'Checkmate.':'Draw.'); render(); }
+  if(game.isGameOver()) { ended=true; stopClock(); showStatus(game.isCheckmate()?'Checkmate.':'Draw.'); render(); }
 }
 function stopClock(){if(timer){clearInterval(timer);timer=null;}}
 function startClock() {
@@ -378,7 +378,7 @@ function bindEvents() {
     clocks={w:baseSeconds*1000,b:baseSeconds*1000};selected=null;targets=[];render();
     if(game.turn()!==userColor)requestAiMove();else showStatus('Move taken back. Your turn.');
   });
-  $('resign-button').addEventListener('click',()=>{if(started&&!ended){ended=true;generation++;clearTimeout(window.mirrorAiTimeout);aiThinking=false;showStatus('You resigned.');render();}});
+  $('resign-button').addEventListener('click',()=>{if(started&&!ended){ended=true;generation++;clearTimeout(window.mirrorAiTimeout);aiThinking=false;stopClock();showStatus('You resigned.');render();}});
   $('copy-pgn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(game.pgn());showStatus('PGN copied to clipboard.');}catch{showStatus('Clipboard unavailable in this browser.');}});
   $('pgn-upload').addEventListener('change',async e=>{
     const files=[...e.target.files]; if(!files.length)return;

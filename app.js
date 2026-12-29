@@ -171,7 +171,7 @@ function chooseAiMove() {
     const capture=move.captured?VALUES[move.captured]*.12:0;
     scored.push({move,score:score+personal+capture+(Math.random()-.5)*5});
   }
-  scored.sort((a,b)=>userColor==='w'?a.score-b.score:b.score-a.score);
+  scored.sort((a,b)=>a.score-b.score);
   // AI is playing the opposite colour, so choose the move that is best for itself.
   return scored[0].move;
 }

@@ -235,7 +235,7 @@ function imitationBonus(move, history, aiColor) {
   let bonus=0;
   if(counts) {
     const max=Math.max(0,...counts.values()), count=counts.get(move.san)||0;
-    if(count&&max) bonus=115*(count/max)+Math.min(16,Math.log2(count+1)*4);
+    if(count&&max) bonus=(history.length<=24?260:115)*(count/max)+Math.min(24,Math.log2(count+1)*5);
   }
   const personal=model.get(positionKey(game.fen()))||[];
   const ownCount=personal.filter(m=>m.from===move.from&&m.to===move.to&&(m.promotion||'')===(move.promotion||'')).length;
@@ -257,7 +257,8 @@ function chooseAiMove() {
     alpha=Math.max(alpha,score-180);
   }
   const bestEngine=Math.max(...scored.map(x=>x.score));
-  const safe=scored.filter(x=>x.score>=bestEngine-170);
+  const styleWindow=history.length<=24&&scored.some(x=>x.style>0)?300:170;
+  const safe=scored.filter(x=>x.score>=bestEngine-styleWindow);
   safe.sort((a,b)=>(b.score+b.style+(Math.random()-.5)*3)-(a.score+a.style+(Math.random()-.5)*3));
   return safe[0].move;
 }
@@ -354,7 +355,7 @@ async function loadProfile() {
   let saved=[]; try{saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');}catch{}
   train(saved);
   try {
-    const response=await fetch('./training-profile.json?v=1',{cache:'no-store'});
+    const response=await fetch('./training-profile.json?v=2',{cache:'no-store'});
     if(response.ok) {
       styleProfile=await response.json();
       profileContext=new Map((styleProfile.context||[]).map(([key,items])=>[key,new Map(items)]));

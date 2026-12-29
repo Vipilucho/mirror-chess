@@ -83,3 +83,20 @@ body{background:#111719;color:var(--text);font-family:Manrope,system-ui,sans-ser
 .opponent-strip.thinking .online-dot{background:#e2c47f;box-shadow:0 0 0 4px #d2b77d18,0 0 14px #d2b77d88}
 @keyframes bot-breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.055)}}
 .bot-avatar img,.big-bot-avatar img{display:block;object-fit:contain}
+
+
+/* Motion polish: quiet, responsive feedback instead of flashy effects */
+.square{transition:background-color .18s ease,filter .18s ease}
+.chess-piece{transition:transform .18s cubic-bezier(.2,.75,.25,1),filter .18s ease,opacity .18s ease}
+.square.move-arrival .chess-piece{animation:piece-travel .2s cubic-bezier(.18,.78,.22,1) both}
+@keyframes piece-travel{
+  0%{opacity:.35;transform:translate(var(--move-x,0),var(--move-y,0)) scale(.9)}
+  72%{opacity:1;transform:translate(0,0) scale(1.035)}
+  100%{opacity:1;transform:translate(0,0) scale(1)}
+}
+.clock{transition:color .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #e4c98f;outline-offset:3px}
+.square:focus-visible{outline:3px solid #e4c98f;z-index:2}
+.opponent-strip{transition:border-color .2s ease,background .2s ease}
+.opponent-strip.thinking{border-color:#9c906d;background:linear-gradient(110deg,#252c2a,#1b2427)}
+@media(prefers-reduced-motion:reduce){.square.move-arrival .chess-piece{animation:none}}

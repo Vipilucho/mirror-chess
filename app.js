@@ -323,7 +323,7 @@ function updateProfileUI() {
   const first=styleProfile?.whiteOpenings?.[0]?.[0]||'d4';
   $('opening-pref').textContent=first;
   $('model-note').textContent=total
-    ? 'Trained on '+base+' of your Live Chess games'+(importedGames?' plus '+importedGames+' locally imported games':'')+'. It imitates your repertoire but avoids moves that drop major material.'
+    ? 'Core style from '+base+' Live Chess games; opening repertoire from '+(styleProfile?.openingSummary?.openingGames||base)+' archive games'+(importedGames?' plus '+importedGames+' locally imported games':'')+'. It prioritises your recorded choices with a tactical safety check.'
     : 'Import your PGN games to personalise the move choices.';
   $('opening-bars').textContent=total
     ? 'White: London '+(styleProfile?.openingSummary?.londonStarts||0)+' games; Queen’s Gambit '+(styleProfile?.openingSummary?.queensGambitStarts||0)+'. Black: King’s Indian-style move orders '+(styleProfile?.openingSummary?.kingsIndianStarts||0)+'. The AI uses opening sequences from all '+(styleProfile?.openingSummary?.openingGames||base)+' archive games.'
@@ -355,7 +355,7 @@ async function loadProfile() {
   let saved=[]; try{saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');}catch{}
   train(saved);
   try {
-    const response=await fetch('./training-profile.json?v=2',{cache:'no-store'});
+    const response=await fetch('./training-profile.json?v=3',{cache:'no-store'});
     if(response.ok) {
       styleProfile=await response.json();
       profileContext=new Map((styleProfile.context||[]).map(([key,items])=>[key,new Map(items)]));

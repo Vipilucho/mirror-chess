@@ -143,7 +143,8 @@ function getAiWorker(){
     const move=data.move?game.moves({verbose:true}).find(m=>m.from===data.move.from&&m.to===data.move.to&&(m.promotion||null)===(data.move.promotion||null)):null;
     const chosen=move||game.moves({verbose:true})[0]||null;
     if(!chosen){aiThinking=false;finishIfNoMoves();return;}
-    const delay=Math.max(250,Math.min(1350,(data.elapsed||0)*.28+220+Math.random()*420));
+    const remaining=clocks[game.turn()];
+    const delay=Math.max(45,Math.min(1100,remaining*.12,(data.elapsed||0)*.24+170+Math.random()*320));
     window.mirrorAiTimeout=setTimeout(()=>{
       if(ticket!==generation||ended||!started||game.turn()===userColor){aiThinking=false;return;}
       aiThinking=false;makeMove(chosen,false);
@@ -164,7 +165,7 @@ function requestAiMove(){
   const personal=model.get(positionKey(game.fen()))||[];
   const profile={whiteOpenings:styleProfile?.whiteOpenings||[],blackResponses:styleProfile?.blackResponses||{},context:styleProfile?.context||[]};
   try{
-    getAiWorker().postMessage({id,fen:game.fen(),history:game.history(),profile,personalMoves:personal.map(m=>m.from+m.to+(m.promotion||'')),budget:Math.max(650,Math.min(1250,clocks[game.turn()]*.22))});
+    getAiWorker().postMessage({id,fen:game.fen(),history:game.history(),profile,personalMoves:personal.map(m=>m.from+m.to+(m.promotion||'')),budget:Math.max(80,Math.min(1200,clocks[game.turn()]*.15,clocks[game.turn()]-100))});
   }catch(error){
     console.error('Could not start Mirror Chess worker:',error);aiThinking=false;
     const legal=game.moves({verbose:true});
